@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: url-shortener-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      # Standalone MySQL-compatible demo DB so the live demo starts immediately on Render free tier.
+      # To use an external managed MySQL 8 database (e.g., Aiven, Railway, PlanetScale),
+      # remove SPRING_PROFILES_ACTIVE and configure SPRING_DATASOURCE_URL, DB_USER, and DB_PASSWORD.
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo

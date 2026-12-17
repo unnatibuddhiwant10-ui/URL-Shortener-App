@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SnapLink — URL Shortener & Click Analytics</title>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --surface: #111827;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: radial-gradient(circle at top right, #1e1b4b, var(--bg) 55%);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 32px 20px 60px;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1, #06b6d4);
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 18px;
+        }
+        .brand h1 { font-size: 22px; font-weight: 700; }
+        .brand p { font-size: 13px; color: var(--muted); }
+        .header-links { display: flex; gap: 10px; align-items: center; }
+        .pill-link {
+            text-decoration: none;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .pill-link:hover { background: rgba(255, 255, 255, 0.12); }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 20px;
+        }
+        .stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+        .stat-value { font-size: 26px; font-weight: 700; margin-top: 4px; }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+        .card h2 { font-size: 18px; margin-bottom: 16px; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 0.7fr auto;
+            gap: 12px;
+        }
+        @media (max-width: 820px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        input {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus { border-color: var(--primary); }
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            padding: 11px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.1s, background 0.2s;
+        }
+        button:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: white; align-self: end; height: 42px; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-ghost { background: rgba(255,255,255,0.07); color: var(--text); padding: 6px 10px; font-size: 12px; }
+        .btn-ghost:hover { background: rgba(255,255,255,0.14); }
+        .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; padding: 6px 10px; font-size: 12px; }
+        .btn-danger:hover { background: rgba(239,68,68,0.3); }
+
+        .alert {
+            margin-top: 14px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            display: none;
+        }
+        .alert.error { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fecaca; }
+        .alert.success { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4); color: #a7f3d0; }
+        .short-result-link { color: #34d399; font-weight: 700; text-decoration: none; word-break: break-all; }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .search-box { max-width: 280px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+        td.url-cell { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+        .click-badge {
+            display: inline-block;
+            background: rgba(99,102,241,0.18);
+            color: #a5b4fc;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 12px;
+        }
+        .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+            display: none; place-items: center; padding: 20px; z-index: 50;
+        }
+        .modal-backdrop.open { display: grid; }
+        .modal {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; max-width: 620px; width: 100%; padding: 24px;
+            max-height: 85vh; overflow-y: auto;
+        }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .click-log-item {
+            padding: 10px 12px; border-radius: 10px; background: var(--bg);
+            border: 1px solid var(--border); margin-bottom: 8px; font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="brand">
+            <div class="logo">SL</div>
+            <div>
+                <h1>SnapLink URL Shortener</h1>
+                <p>Java · Spring Boot · REST API · MySQL</p>
+            </div>
+        </div>
+        <div class="header-links">
+            <a class="pill-link" href="/swagger-ui.html" target="_blank">Swagger API Docs ↗</a>
+            <a class="pill-link" href="/api/v1/health" target="_blank">API Health</a>
+        </div>
+    </header>
+
+    <div class="stats-bar">
+        <div class="stat-card">
+            <div class="stat-label">Total Short Links</div>
+            <div class="stat-value" id="totalLinksStat">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Tracked Clicks</div>
+            <div class="stat-value" id="totalClicksStat">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Service Status</div>
+            <div class="stat-value" style="color: var(--success); font-size: 20px; margin-top: 8px;">● Live &amp; Ready</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Shorten a Long URL</h2>
+        <form id="shortenForm" class="form-grid">
+            <div>
+                <label for="originalUrl">Destination Long URL *</label>
+                <input id="originalUrl" type="text" placeholder="https://github.com/spring-projects/spring-boot" required />
+            </div>
+            <div>
+                <label for="customAlias">Custom Alias (Optional)</label>
+                <input id="customAlias" type="text" placeholder="e.g. my-demo" />
+            </div>
+            <div>
+                <label for="expiryDays">Expire (Days)</label>
+                <input id="expiryDays" type="number" min="1" max="3650" placeholder="Never" />
+            </div>
+            <button type="submit" class="btn-primary">Shorten URL</button>
+        </form>
+        <div id="resultBanner" class="alert"></div>
+    </div>
+
+    <div class="card">
+        <div class="table-header">
+            <h2 style="margin-bottom:0;">Shortened Links &amp; Click Tracker</h2>
+            <input id="searchInput" class="search-box" type="text" placeholder="Search by code or URL..." />
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                <tr>
+                    <th>Short Link</th>
+                    <th>Original URL</th>
+                    <th>Clicks</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="linksTableBody">
+                <tr><td colspan="5" style="color: var(--muted);">Loading links...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="statsModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-head">
+            <h3 id="modalTitle">Click Analytics</h3>
+            <button class="btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div id="modalContent"></div>
+    </div>
+</div>
+
+<script>
+    const apiBase = '/api/v1';
+
+    async function loadDashboard(search = '') {
+        try {
+            const [healthRes, urlsRes] = await Promise.all([
+                fetch(`${apiBase}/health`),
+                fetch(`${apiBase}/urls${search ? '?search=' + encodeURIComponent(search) : ''}`)
+            ]);
+            const health = await healthRes.json();
+            const urls = await urlsRes.json();
+
+            document.getElementById('totalLinksStat').textContent = health.totalUrls ?? urls.length;
+            document.getElementById('totalClicksStat').textContent = health.totalClicks ?? 0;
+
+            const tbody = document.getElementById('linksTableBody');
+            if (!Array.isArray(urls) || urls.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">No shortened URLs yet. Create one above!</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = urls.map(item => `
+                <tr>
+                    <td>
+                        <a class="short-result-link" href="${escapeHtml(item.shortUrl)}" target="_blank" onclick="setTimeout(() => loadDashboard(document.getElementById('searchInput').value), 600)">
+                            /${escapeHtml(item.shortCode)}
+                        </a>
+                    </td>
+                    <td class="url-cell" title="${escapeHtml(item.originalUrl)}">${escapeHtml(item.originalUrl)}</td>
+                    <td><span class="click-badge">${item.clickCount} clicks</span></td>
+                    <td style="color: var(--muted); font-size: 12px;">${formatDate(item.createdAt)}</td>
+                    <td>
+                        <div class="actions-cell">
+                            <button class="btn-ghost" onclick="copyText('${escapeJs(item.shortUrl)}', this)">Copy</button>
+                            <button class="btn-ghost" onclick="viewStats('${escapeJs(item.shortCode)}')">Stats</button>
+                            <button class="btn-danger" onclick="deleteLink('${escapeJs(item.shortCode)}')">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    document.getElementById('shortenForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const banner = document.getElementById('resultBanner');
+        banner.className = 'alert';
+        banner.innerHTML = '';
+
+        const originalUrl = document.getElementById('originalUrl').value.trim();
+        const customAlias = document.getElementById('customAlias').value.trim();
+        const expiryRaw = document.getElementById('expiryDays').value.trim();
+
+        const payload = { originalUrl };
+        if (customAlias) payload.customAlias = customAlias;
+        if (expiryRaw) payload.expiryDays = parseInt(expiryRaw, 10);
+
+        try {
+            const res = await fetch(`${apiBase}/urls`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                banner.className = 'alert error';
+                banner.textContent = data.message || 'Unable to shorten URL.';
+                return;
+            }
+
+            banner.className = 'alert success';
+            banner.innerHTML = `
+                <div>
+                    <strong>Short link ready:</strong>
+                    <a class="short-result-link" href="${escapeHtml(data.shortUrl)}" target="_blank" onclick="setTimeout(() => loadDashboard(), 600)">
+                        ${escapeHtml(data.shortUrl)}
+                    </a>
+                </div>
+                <button type="button" class="btn-ghost" onclick="copyText('${escapeJs(data.shortUrl)}', this)">Copy Link</button>
+            `;
+            document.getElementById('shortenForm').reset();
+            loadDashboard(document.getElementById('searchInput').value);
+        } catch (err) {
+            banner.className = 'alert error';
+            banner.textContent = 'Network error while connecting to API.';
+        }
+    });
+
+    async function viewStats(shortCode) {
+        const res = await fetch(`${apiBase}/urls/${encodeURIComponent(shortCode)}/stats`);
+        const stats = await res.json();
+        document.getElementById('modalTitle').textContent = `Analytics: /${stats.shortCode}`;
+
+        const clicksHtml = (stats.recentClicks && stats.recentClicks.length > 0)
+            ? stats.recentClicks.map(c => `
+                <div class="click-log-item">
+                    <div><strong>Clicked:</strong> ${formatDate(c.clickedAt)}</div>
+                    <div style="color: var(--muted);"><strong>User-Agent:</strong> ${escapeHtml(c.userAgent || 'Unknown')}</div>
+                    <div style="color: var(--muted);"><strong>Referrer:</strong> ${escapeHtml(c.referrer || 'Direct')}</div>
+                </div>
+            `).join('')
+            : '<p style="color: var(--muted); font-size: 13px;">No clicks recorded yet. Click the short link to test tracking!</p>';
+
+        document.getElementById('modalContent').innerHTML = `
+            <p style="margin-bottom:8px;"><strong>Short URL:</strong> <a class="short-result-link" href="${escapeHtml(stats.shortUrl)}" target="_blank">${escapeHtml(stats.shortUrl)}</a></p>
+            <p style="margin-bottom:8px; word-break:break-all; color:var(--muted);"><strong>Destination:</strong> ${escapeHtml(stats.originalUrl)}</p>
+            <p style="margin-bottom:14px;"><strong>Total Clicks:</strong> <span class="click-badge">${stats.totalClicks}</span> &nbsp; <strong>Last Accessed:</strong> ${stats.lastAccessedAt ? formatDate(stats.lastAccessedAt) : 'Never'}</p>
+            <h4 style="margin-bottom:10px; font-size:14px;">Recent Click Events</h4>
+            ${clicksHtml}
+        `;
+        document.getElementById('statsModal').classList.add('open');
+    }
+
+    function closeModal() {
+        document.getElementById('statsModal').classList.remove('open');
+    }
+
+    async function deleteLink(shortCode) {
+        if (!confirm(`Delete short link /${shortCode}?`)) return;
+        await fetch(`${apiBase}/urls/${encodeURIComponent(shortCode)}`, { method: 'DELETE' });
+        loadDashboard(document.getElementById('searchInput').value);
+    }
+
+    function copyText(text, btn) {
+        navigator.clipboard.writeText(text);
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = old, 1400);
+    }
+
+    function formatDate(iso) {
+        if (!iso) return '-';
+        return new Date(iso).toLocaleString();
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, m => ({
+            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        })[m]);
+    }
+
+    function escapeJs(str) {
+        return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    let searchTimer;
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => loadDashboard(e.target.value), 250);
+    });
+
+    loadDashboard();
+</script>
+</body>
+</html>

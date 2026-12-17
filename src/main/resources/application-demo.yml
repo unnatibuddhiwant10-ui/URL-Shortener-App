@@ -1,0 +1,10 @@
+# Standalone demo profile (H2 in MySQL compatibility mode) for quick previews without a MySQL server
+spring:
+  datasource:
+    url: jdbc:h2:mem:url_shortener_demo;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
